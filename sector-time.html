@@ -150,7 +150,10 @@
             animation: rotateDevice 2s infinite ease-in-out; color: #0A84FF; 
         }
         @keyframes rotateDevice { 0% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
-        @media screen and (orientation: portrait) { #orientation-lock { display: flex !important; } }
+        @media screen and (orientation: portrait) {
+            #orientation-lock { display: flex !important; }
+            #portrait-warning-pill { display: inline-flex !important; }
+        }
         
         input, select { user-select: text; -webkit-user-select: text; }
         
@@ -387,6 +390,41 @@
 </head>
 
 <body class="flex flex-col h-screen overflow-hidden">
+    <!-- PÁGINA PREVIA MINIMALISTA (ACTIVA FULL SCREEN + HORIZONTAL + AUDIO AL ENTRAR) -->
+    <div id="preAppLandscapeGate" class="fixed inset-0 z-[10000] bg-black flex flex-col items-center justify-center p-6 select-none overflow-hidden">
+        <div class="max-w-sm w-full flex flex-col items-center text-center gap-7">
+            <div class="w-14 h-14 rounded-2xl border border-white/15 bg-white/[0.04] flex items-center justify-center text-white/90">
+                <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="-rotate-90">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+            </div>
+
+            <div class="space-y-1.5">
+                <p class="text-[10px] font-semibold tracking-[0.28em] text-neutral-500 uppercase">BY ALBERT CLOSA</p>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white uppercase">
+                    SECTOR TIME <span class="font-light text-neutral-400">PRO</span>
+                </h1>
+                <p class="text-xs text-neutral-500 pt-1 uppercase">
+                    FORMATO PANORÁMICO HORIZONTAL
+                </p>
+            </div>
+
+            <div id="portrait-warning-pill" class="hidden items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.05] text-neutral-300 text-[11px] font-medium uppercase">
+                <span>GIRA EL DISPOSITIVO EN HORIZONTAL</span>
+            </div>
+
+            <div class="w-full flex flex-col items-center gap-3 pt-1">
+                <button type="button" onclick="enterApplicationInLandscape(true)" class="w-full py-3.5 px-6 rounded-full bg-white text-black hover:bg-neutral-200 font-bold text-xs tracking-widest transition cursor-pointer uppercase">
+                    ENTRAR
+                </button>
+
+                <button type="button" onclick="enterApplicationInLandscape(false)" class="text-[11px] font-medium text-neutral-500 hover:text-neutral-300 transition cursor-pointer uppercase">
+                    CONTINUAR EN VENTANA
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Orientation Lock -->
     <div id="orientation-lock">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2478,77 +2516,156 @@
         });
 
         document.getElementById('calibrate-btn').addEventListener('click', runCalibration); document.getElementById('pause-btn').addEventListener('click', togglePause);
-        document.getElementById('fullscreen-btn').addEventListener('click', async () => {
+
+        function updateFullscreenIcons() {
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+            const enterIcon = document.getElementById('fs-icon-enter');
+            const exitIcon = document.getElementById('fs-icon-exit');
+            if (enterIcon) enterIcon.classList.toggle('hidden', isFs);
+            if (exitIcon) exitIcon.classList.toggle('hidden', !isFs);
+        }
+
+        async function enterApplicationInLandscape(requestFullscreenAndLock = true) {
+            const gate = document.getElementById('preAppLandscapeGate');
+            if (requestFullscreenAndLock) {
+                try {
+                    const docEl = document.documentElement;
+                    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                        if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                        else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+                        else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
+                    }
+                } catch (e) {}
+                try {
+                    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                        await screen.orientation.lock('landscape');
+                    }
+                } catch (e) {}
+            }
+            if (gate) {
+                gate.classList.add('hidden');
+                gate.classList.remove('flex');
+            }
             try {
-                if (!document.fullscreenElement) { 
-                    await document.documentElement.requestFullscreen(); 
-                    document.getElementById('fs-icon-enter').classList.add('hidden'); document.getElementById('fs-icon-exit').classList.remove('hidden'); 
-                    if(screen.orientation && screen.orientation.lock) { await screen.orientation.lock('landscape').catch(()=>{}); }
-                } else { 
-                    document.exitFullscreen(); 
-                    document.getElementById('fs-icon-enter').classList.remove('hidden'); document.getElementById('fs-icon-exit').classList.add('hidden'); 
-                    if(screen.orientation && screen.orientation.unlock) { screen.orientation.unlock(); }
+                if (typeof Tone !== 'undefined' && Tone.context && Tone.context.state !== 'running') {
+                    Tone.start().catch(() => {});
                 }
-            } catch(e) {}
-        });
+                if ('speechSynthesis' in window) {
+                    loadAvailableVoices();
+                    window.speechSynthesis.resume();
+                }
+            } catch (e) {}
+            updateFullscreenIcons();
+        }
+        window.enterApplicationInLandscape = enterApplicationInLandscape;
+
+        async function toggleFullScreenMode() {
+            try {
+                const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+                if (!isFs) {
+                    const docEl = document.documentElement;
+                    if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                    else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+                    else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
+                    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                        await screen.orientation.lock('landscape').catch(() => {});
+                    }
+                } else {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                    else if (document.msExitFullscreen) await document.msExitFullscreen();
+                    if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+                        try { screen.orientation.unlock(); } catch (e) {}
+                    }
+                }
+            } catch (e) {}
+            updateFullscreenIcons();
+        }
+        window.toggleFullScreenMode = toggleFullScreenMode;
+
+        document.addEventListener('fullscreenchange', updateFullscreenIcons);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenIcons);
+        document.getElementById('fullscreen-btn').addEventListener('click', toggleFullScreenMode);
+
+        document.getElementById('lang-select').addEventListener('change', (e) => { applyLanguage(e.target.value); });
+        document.getElementById('pilot-name-input').addEventListener('input', updateTelemetryDisplay);
+        document.getElementById('voice-toggle').addEventListener('change', (e) => { if (!e.target.checked) clearSpeechQueue(); });
 
         document.getElementById('race-mode-select').addEventListener('change', (e) => {
-            if(e.target.value === 'laps') { document.getElementById('laps-config-container').classList.remove('hidden'); document.getElementById('time-config-container').classList.add('hidden'); }
-            else { document.getElementById('laps-config-container').classList.add('hidden'); document.getElementById('time-config-container').classList.remove('hidden'); }
+            raceMode = e.target.value;
+            document.getElementById('laps-config-container').classList.toggle('hidden', raceMode !== 'laps');
+            document.getElementById('time-config-container').classList.toggle('hidden', raceMode !== 'time');
+            totalLaps = raceMode === 'laps' ? (document.getElementById('lap-limit-select').value === 'Infinity' ? Infinity : parseInt(document.getElementById('lap-limit-select').value)) : Infinity;
+            raceTimeLimit = raceMode === 'time' ? parseInt(document.getElementById('time-limit-select').value) * 60000 : 0;
+            updateLapDisplay();
         });
-
-        document.getElementById('sectors-select').addEventListener('change', (e) => {
-            const count = parseInt(e.target.value) + 1;
-            if(!isRaceActive) {
-                activeRoisCount = count; 
-                const imgEl = document.getElementById('static-bg-img');
-                const hasCustomImg = imgEl.src && imgEl.src.startsWith('data:image');
-                if(isProcessing || hasCustomImg) { 
-                    for(let i=0; i<MAX_ROIS; i++) { 
-                        if(i < count) { roisState[i].el.classList.add('active'); roisState[i].baseColor = null; roisState[i].baseBri = null; } 
-                        else roisState[i].el.classList.remove('active'); 
-                    } 
-                }
-                autoSaveROIsToCircuit(); renderSensitivitiesUI();
-            }
-        });
-
         document.getElementById('lap-limit-select').addEventListener('change', (e) => {
-            if (!isRaceActive && raceMode === 'laps') {
-                totalLaps = e.target.value === 'Infinity' ? Infinity : parseInt(e.target.value);
-                updateLapDisplay();
+            totalLaps = e.target.value === 'Infinity' ? Infinity : parseInt(e.target.value);
+            updateLapDisplay();
+        });
+        document.getElementById('time-limit-select').addEventListener('change', (e) => {
+            raceTimeLimit = parseInt(e.target.value) * 60000;
+            updateLapDisplay();
+        });
+        document.getElementById('sectors-select').addEventListener('change', (e) => {
+            activeRoisCount = parseInt(e.target.value) + 1;
+            const imgEl = document.getElementById('static-bg-img');
+            const hasCustomImg = imgEl && imgEl.src && imgEl.src.startsWith('data:image');
+            for (let i = 0; i < MAX_ROIS; i++) {
+                if ((isProcessing || hasCustomImg) && i < activeRoisCount) {
+                    roisState[i].el.classList.add('active');
+                    roisState[i].baseColor = null;
+                    roisState[i].baseBri = null;
+                } else {
+                    roisState[i].el.classList.remove('active');
+                }
             }
+            renderSensitivitiesUI();
+            autoSaveROIsToCircuit();
         });
 
-        document.getElementById('time-limit-select').addEventListener('change', () => {
-            if (!isRaceActive && raceMode === 'time') {
-                updateLapDisplay();
-            }
+        document.getElementById('history-btn').addEventListener('click', () => {
+            document.getElementById('historyModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('historyModal').classList.add('open'), 10);
+            loadHistory();
         });
-
-        document.getElementById('pilot-name-input').addEventListener('input', () => {
-            if (!isRaceActive) updateTelemetryDisplay();
+        document.getElementById('close-history-btn').addEventListener('click', () => {
+            document.getElementById('historyModal').classList.remove('open');
+            setTimeout(() => document.getElementById('historyModal').classList.add('hidden'), 300);
         });
-
-        document.getElementById('voice-toggle').addEventListener('change', (e) => {
-            if (!e.target.checked) clearSpeechQueue();
+        document.getElementById('open-confirm-btn').addEventListener('click', () => {
+            document.getElementById('confirmModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('confirmModal').classList.add('open'), 10);
         });
-
-        document.getElementById('lang-select').addEventListener('change', (e) => {
-            applyLanguage(e.target.value);
+        document.getElementById('cancel-clear-btn').addEventListener('click', () => {
+            document.getElementById('confirmModal').classList.remove('open');
+            setTimeout(() => document.getElementById('confirmModal').classList.add('hidden'), 300);
+        });
+        document.getElementById('confirm-clear-btn').addEventListener('click', () => {
+            localStorage.removeItem('krono_history_v4');
+            localStorage.removeItem('krono_leaderboards_v4');
+            localStorage.removeItem('krono_garage_cars_v4');
+            localStorage.removeItem('krono_circuits_v4');
+            garageCars = []; circuits = [];
+            initCircuitsLocal(); initGarageLocal();
+            document.getElementById('confirmModal').classList.remove('open');
+            setTimeout(() => document.getElementById('confirmModal').classList.add('hidden'), 300);
+            loadHistory();
         });
 
         function getLatestCarImage(carName) {
-            const car = garageCars.find(c => c.name === carName);
-            return (car && car.image) ? car.image : null;
+            if (!carName) return "";
+            const found = garageCars.find(c => String(c.name || '').toUpperCase() === String(carName).toUpperCase());
+            return (found && found.image) ? found.image : "";
         }
 
         function buildPodiumCard(r, pos, leaderTime) {
-            let height = pos === 1 ? 'h-40' : (pos === 2 ? 'h-32' : 'h-28');
-            let bg = pos === 1 ? 'bg-gradient-to-t from-yellow-700/60 to-yellow-500/20 border-yellow-400' : (pos === 2 ? 'bg-gradient-to-t from-slate-500/60 to-slate-400/20 border-slate-300' : 'bg-gradient-to-t from-amber-800/60 to-amber-700/20 border-amber-600');
-            let textColor = pos === 1 ? 'text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.8)]' : (pos === 2 ? 'text-slate-200 drop-shadow-[0_0_10px_rgba(203,213,225,0.8)]' : 'text-amber-500 drop-shadow-[0_0_10px_rgba(245,158,11,0.8)]');
-            let gapStr = pos === 1 ? 'LEADER' : '+' + ((r.time - leaderTime)/1000).toFixed(3);
-            
+            const gap = r.time - leaderTime;
+            const gapStr = pos === 1 ? 'LÍDER' : `+${(gap / 1000).toFixed(3)}S`;
+            const height = pos === 1 ? 'h-40' : (pos === 2 ? 'h-32' : 'h-24');
+            const bg = pos === 1 ? 'bg-amber-900/40 border-amber-400' : (pos === 2 ? 'bg-slate-700/50 border-slate-300' : 'bg-orange-950/50 border-orange-500');
+            const textColor = pos === 1 ? 'text-amber-300' : (pos === 2 ? 'text-slate-200' : 'text-orange-400');
+
             let finalImage = getLatestCarImage(r.car) || r.carImage;
 
             let imgHtml = finalImage ? `<img src="${finalImage}" class="relative w-24 h-24 object-cover rounded-full border-4 border-cyan-400 shadow-[0_0_20px_rgba(56,189,248,0.8)] mb-3 z-20 bg-slate-900" />` : `<div class="relative w-24 h-24 rounded-full border-4 border-slate-600 bg-slate-800 flex items-center justify-center mb-3 z-20 shadow-[0_0_15px_rgba(0,0,0,0.5)]"><svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-slate-500"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg></div>`;
