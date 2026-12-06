@@ -409,8 +409,14 @@
                         <div class="flex flex-col">
                             <div class="flex items-center">
                                 <h1 class="text-base font-bold tracking-tight text-white leading-tight mr-2.5 uppercase">SECTOR TIME <span class="text-xs font-medium text-[#86868b]">PRO</span></h1>
-                                <select id="lang-select" class="bg-white/10 border border-white/10 text-white text-[9px] font-semibold py-0.5 px-1.5 rounded-md hover:bg-white/15 outline-none uppercase transition-colors cursor-pointer mr-2">
-                                    <option value="es">ES</option><option value="en">EN</option>
+                                <select id="lang-select" class="bg-white/10 border border-white/10 text-white text-[9px] font-semibold py-0.5 px-1.5 rounded-md hover:bg-white/15 outline-none uppercase transition-colors cursor-pointer mr-2" title="IDIOMA / VOCES">
+                                    <option value="es">ES</option>
+                                    <option value="en">EN</option>
+                                    <option value="fr">FR</option>
+                                    <option value="de">DE</option>
+                                    <option value="it">IT</option>
+                                    <option value="pt">PT</option>
+                                    <option value="ca">CA</option>
                                 </select>
                                 <div class="flex items-center space-x-1.5 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full" title="ESTADO DE CONEXIÓN A FIREBASE">
                                     <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-[#FF9F0A]"></span>
@@ -685,7 +691,7 @@
                         <span data-i18n="pilotDataTitle">DATOS PILOTO & PISTA</span>
                     </h2>
                     <div class="flex items-center space-x-2">
-                        <label for="voice-toggle" class="text-[10px] font-medium text-[#86868b] cursor-pointer uppercase" data-i18n="engineerVoice">VOZ ING.</label>
+                        <label for="voice-toggle" class="text-[10px] font-medium text-[#86868b] cursor-pointer uppercase" data-i18n="engineerVoice" title="DOBLE VOZ: SECTORES + META SIN SOLAPAMIENTO">VOZ DUAL</label>
                         <div class="relative inline-block w-8 align-middle select-none transition duration-200 ease-in">
                             <input type="checkbox" name="voice-toggle" id="voice-toggle" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white appearance-none cursor-pointer shadow-md" checked/>
                             <label for="voice-toggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-white/20 cursor-pointer"></label>
@@ -749,6 +755,23 @@
                                 <option value="8000">8S</option><option value="9000">9S</option><option value="10000">10S</option>
                             </select>
                         </div>
+                    </div>
+
+                    <!-- COMPENSACIÓN AUTOMÁTICA POR SALIDA DE PISTA (SIN COPIS) -->
+                    <div class="flex items-center justify-between gap-2 bg-black/30 px-2.5 py-1.5 rounded-xl border border-white/5">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#FF9F0A] shrink-0"></span>
+                            <label for="offtrack-comp-select" class="text-[9px] font-semibold text-[#ebebf5] truncate uppercase" data-i18n="offtrackComp">COMP. SALIDA (SIN COPIS)</label>
+                        </div>
+                        <select id="offtrack-comp-select" class="neon-input w-[135px] px-2 py-1 text-[10px] font-semibold text-[#FF9F0A] uppercase shrink-0" title="LIMITA EL TIEMPO MÁXIMO DE VUELTA EN CASO DE SALIDA DE PISTA">
+                            <option value="0" selected>OFF (MANUAL)</option>
+                            <option value="3000">MEJOR + 3S</option>
+                            <option value="4000">MEJOR + 4S</option>
+                            <option value="5000">MEJOR + 5S</option>
+                            <option value="6000">MEJOR + 6S</option>
+                            <option value="8000">MEJOR + 8S</option>
+                            <option value="10000">MEJOR + 10S</option>
+                        </select>
                     </div>
                 </div>
 
@@ -1192,54 +1215,173 @@
     </div>
 
     <script>
+        const VOICE_LANG_MAP = {
+            es: 'es-ES',
+            en: 'en-US',
+            fr: 'fr-FR',
+            de: 'de-DE',
+            it: 'it-IT',
+            pt: 'pt-PT',
+            ca: 'ca-ES'
+        };
+
         const translations = {
             es: {
                 langLabel: "IDIOMA", history: "HISTORIAL", circuits: "CIRCUITOS", circuitName: "PISTA / CIRCUITO", ranking: "RANKING",
-                pilotDataTitle: "CONFIGURACIÓN", pilotName: "PILOTO", carModel: "COCHE",
-                raceMode: "MODO", modeLaps: "POR VUELTAS", modeTime: "POR TIEMPO",
+                pilotDataTitle: "DATOS PILOTO & PISTA", pilotName: "PILOTO", carModel: "COCHE",
+                raceMode: "MODO", modeLaps: "VUELTAS", modeTime: "TIEMPO",
                 lapLimit: "LÍMITE", timeLimit: "TIEMPO", limitLabel: "LÍMITE",
                 sectorsCount: "SECTORES", sec0: "0 (SOLO META)", sec1: "1 (+ META)", sec2: "2 (+ META)", sec3: "3 (+ META)", sec4: "4 (+ META)",
-                safetyTime: "ANTI-REBOTE", "05sec": "0.5S", "1sec": "1S", "3sec": "3S (STD)", "5sec": "5S",
-                engineerVoice: "VOZ ING.", aiSens: "SENSIBILIDAD IA", verySens: "SENSIBLE", lessSens: "INMUNE",
-                raceTime: "TIEMPO", laps: "VUELTAS", start: "INICIAR", reset: "REINICIAR",
-                videoTitle: "CÁMARA Y SECTORES", autoCalib: "CALIBRAR", newRecord: "¡RÉCORD!",
+                safetyTime: "ANTI-REB.", "05sec": "0.5S", "1sec": "1S", "3sec": "3S (STD)", "5sec": "5S",
+                engineerVoice: "VOZ DUAL", aiSens: "SENSIBILIDAD IA INDIVIDUAL", verySens: "SENSIBLE", lessSens: "INMUNE",
+                raceTime: "TIEMPO CARRERA", laps: "VUELTAS", start: "INICIAR", reset: "REINICIAR",
+                videoTitle: "CÁMARA Y SECTORES", autoCalib: "CALIBRAR", newRecord: "¡NUEVO RÉCORD!",
                 calibrating: "CALIBRANDO...", clearTrack: "DESPEJA LA PISTA",
                 falseStart: "¡SALIDA NULA!", camLoading: "SENSOR INACTIVO",
-                telemetry: "TELEMETRÍA", pilotCar: "PILOTO / COCHE", lastLap: "ÚLTIMA VUELTA", bestLap: "MEJOR VUELTA", avgTime: "T. MEDIO",
-                lastLapSectors: "TIEMPOS SECTOR", timeGraph: "EVOLUCIÓN DE TIEMPOS", noData: "SIN DATOS",
-                raceFinished: "¡CARRERA FINALIZADA!", totalTime: "TOTAL", avg: "MEDIA", lapDetail: "DETALLES", time: "TOTAL",
-                restartFull: "REINICIAR", exportExcel: "EXCEL", historyTitle: "HISTORIAL", date: "FECHA", noHistory: "VACÍO.",
-                clearHistory: "BORRAR", clearHistoryQ: "¿BORRAR?", cannotUndo: "IRREVERSIBLE.", cancel: "CANCELAR", yesClear: "SÍ",
+                telemetry: "TELEMETRÍA", pilotCar: "PILOTO / COCHE", lastLap: "ÚLTIMA VUELTA", bestLap: "MEJOR VUELTA", avgTime: "TIEMPO MEDIO",
+                lastLapSectors: "TIEMPOS DE SECTOR", timeGraph: "EVOLUCIÓN DE TIEMPOS", noData: "SIN DATOS",
+                raceFinished: "¡CARRERA FINALIZADA!", totalTime: "TIEMPO TOTAL", avg: "MEDIA", lapDetail: "TELEMETRÍA DE VUELTAS", time: "TOTAL",
+                restartFull: "VOLVER A EMPEZAR", exportExcel: "EXPORTAR EXCEL (.CSV)", historyTitle: "HISTORIAL DE CARRERAS", date: "FECHA", noHistory: "NO HAY CARRERAS REGISTRADAS AÚN.",
+                clearHistory: "RESTAURAR DE FÁBRICA", clearHistoryQ: "¿RESTAURAR TODO?", cannotUndo: "SE BORRARÁN TODAS LAS PISTAS, COCHES Y VUELTAS. IRREVERSIBLE.", cancel: "CANCELAR", yesClear: "SÍ, BORRAR TODO",
                 pause: "PAUSA", resume: "REANUDAR", yellowFlag: "BANDERA AMARILLA",
                 "5laps": "5 V", "10laps": "10 V", "25laps": "25 V", "50laps": "50 V", "infinite": "INF",
+                offtrackComp: "COMP. SALIDA (SIN COPIS)", voiceCompensated: "Salida compensada.", voiceSectorWord: "Sector",
                 voiceCalibrated: "Cámaras listas.", voiceFalseStart: "¡Salida Nula!", voiceFinished: "Carrera terminada.", voiceLap: "Vuelta", voicePoint: "punto", voiceFastest: "¡Vuelta rápida!", voiceRemaining: "Quedan", voiceLaps: "vueltas", voiceLastLap: "¡Última vuelta!", testWait: "ESPERA", testGo: "¡PASA!", testOk: "OK", voiceFaster: "Mejora", voiceSlower: "Empeora", garage: "GARAJE", videos: "VIDEOS", guide: "GUÍA",
                 reqText: "<span class='text-cyan-400 font-black uppercase tracking-widest text-[10px] mb-1 block'>⚙️ ESPECIFICACIONES TÉCNICAS RECOMENDADAS (IA VISION A 60FPS)</span><span class='text-slate-300 tracking-wider'><b>🌐 NAVEGADOR:</b> CHROME / EDGE V110+ O SAFARI V16+.<br><b>🤖 ANDROID (OS 12+):</b> TABLET 11\" (REF. SAMSUNG TAB A9+), CPU OCTA-CORE 2.2GHZ+, 4GB RAM. CÁMARA TRASERA 8MP+. <i class=\"text-cyan-500\">(MÓVILES NO SOPORTADOS)</i><br><b>🪟 PC WINDOWS (10/11 64-BIT):</b> INTEL CORE I5 / AMD RYZEN 5, 8GB RAM. WEBCAM FHD 1080P @ 60FPS (EJ: LOGITECH C920).<br><b>🍏 APPLE MAC (MACOS 11+):</b> CHIP APPLE SILICON (M1/M2/M3) O INTEL I5 (2018+). CÁMARA INTEGRADA/EXTERNA 1080P.</span>"
             },
             en: {
-                langLabel: "LANGUAGE", history: "HISTORY", circuits: "TRACKS", circuitName: "TRACK / CIRCUIT", ranking: "RANKING",
-                pilotDataTitle: "CONFIG", pilotName: "DRIVER", carModel: "CAR",
+                langLabel: "LANGUAGE", history: "HISTORY", circuits: "TRACKS", circuitName: "TRACK", ranking: "RANKING",
+                pilotDataTitle: "DRIVER & TRACK DATA", pilotName: "DRIVER", carModel: "CAR",
                 raceMode: "MODE", modeLaps: "LAPS", modeTime: "TIME",
                 lapLimit: "LIMIT", timeLimit: "TIME", limitLabel: "LIMIT",
-                sectorsCount: "SECTORES", sec0: "0 (FINISH)", sec1: "1 (+ FINISH)", sec2: "2 (+ FINISH)", sec3: "3 (+ FINISH)", sec4: "4 (+ FINISH)",
+                sectorsCount: "SECTORS", sec0: "0 (FINISH)", sec1: "1 (+ FINISH)", sec2: "2 (+ FINISH)", sec3: "3 (+ FINISH)", sec4: "4 (+ FINISH)",
                 safetyTime: "DEBOUNCE", "05sec": "0.5S", "1sec": "1S", "3sec": "3S (STD)", "5sec": "5S",
-                engineerVoice: "VOICE:", aiSens: "AI SENSITIVITY", verySens: "SENS", lessSens: "IMMUNE",
-                raceTime: "TIME", laps: "LAPS", start: "START", reset: "RESET",
-                videoTitle: "CAM & SECTORS", autoCalib: "CALIBRATE", newRecord: "RECORD!",
+                engineerVoice: "DUAL VOICE", aiSens: "INDIVIDUAL AI SENSITIVITY", verySens: "SENS", lessSens: "IMMUNE",
+                raceTime: "RACE TIME", laps: "LAPS", start: "START", reset: "RESET",
+                videoTitle: "CAM & SECTORS", autoCalib: "CALIBRATE", newRecord: "NEW RECORD!",
                 calibrating: "CALIBRATING...", clearTrack: "CLEAR TRACK",
                 falseStart: "FALSE START!", camLoading: "INACTIVE",
                 telemetry: "TELEMETRY", pilotCar: "DRIVER / CAR", lastLap: "LAST LAP", bestLap: "BEST LAP", avgTime: "AVG TIME",
                 lastLapSectors: "SECTOR TIMES", timeGraph: "LAP GRAPH", noData: "NO DATA",
-                raceFinished: "FINISHED!", totalTime: "TOTAL", avg: "AVG", lapDetail: "DETAILS", time: "TOTAL",
-                restartFull: "RESTART", exportExcel: "EXCEL", historyTitle: "HISTORY", date: "DATE", noHistory: "EMPTY.",
-                clearHistory: "CLEAR", clearHistoryQ: "CLEAR?", cannotUndo: "IRREVERSIBLE.", cancel: "CANCEL", yesClear: "YES",
+                raceFinished: "RACE FINISHED!", totalTime: "TOTAL TIME", avg: "AVG", lapDetail: "LAP TELEMETRY", time: "TOTAL",
+                restartFull: "START AGAIN", exportExcel: "EXPORT EXCEL (.CSV)", historyTitle: "RACE HISTORY", date: "DATE", noHistory: "NO RACES RECORDED YET.",
+                clearHistory: "FACTORY RESET", clearHistoryQ: "RESET ALL?", cannotUndo: "ALL TRACKS, CARS AND LAPS WILL BE DELETED. IRREVERSIBLE.", cancel: "CANCEL", yesClear: "YES, DELETE ALL",
                 pause: "PAUSE", resume: "RESUME", yellowFlag: "YELLOW FLAG",
                 "5laps": "5 L", "10laps": "10 L", "25laps": "25 L", "50laps": "50 L", "infinite": "INF",
-                voiceCalibrated: "Ready.", voiceFalseStart: "False Start!", voiceFinished: "Finished.", voiceLap: "Lap", voicePoint: "point", voiceFastest: "Fastest lap!", voiceRemaining: "Remaining", voiceLaps: "laps", voiceLastLap: "Final lap!", testWait: "WAIT", testGo: "GO!", testOk: "OK", voiceFaster: "Faster", voiceSlower: "Slower", garage: "GARAGE", videos: "VIDEOS", guide: "GUIDE",
+                offtrackComp: "OFF-TRACK COMP (NO MARSHAL)", voiceCompensated: "Off-track compensated.", voiceSectorWord: "Sector",
+                voiceCalibrated: "Cameras ready.", voiceFalseStart: "False Start!", voiceFinished: "Race finished.", voiceLap: "Lap", voicePoint: "point", voiceFastest: "Fastest lap!", voiceRemaining: "Remaining", voiceLaps: "laps", voiceLastLap: "Final lap!", testWait: "WAIT", testGo: "GO!", testOk: "OK", voiceFaster: "Faster", voiceSlower: "Slower", garage: "GARAGE", videos: "VIDEOS", guide: "GUIDE",
                 reqText: "<span class='text-cyan-400 font-black uppercase tracking-widest text-[10px] mb-1 block'>⚙️ RECOMMENDED TECHNICAL SPECIFICATIONS (60FPS AI VISION)</span><span class='text-slate-300 tracking-wider'><b>🌐 BROWSER:</b> CHROME / EDGE V110+ OR SAFARI V16+.<br><b>🤖 ANDROID (OS 12+):</b> 11\" TABLET (E.G. SAMSUNG TAB A9+), CPU OCTA-CORE 2.2GHZ+, 4GB RAM. 8MP+ REAR CAMERA. <i class=\"text-cyan-500\">(PHONES NOT SUPPORTED)</i><br><b>🪟 PC WINDOWS (10/11 64-BIT):</b> INTEL CORE I5 / AMD RYZEN 5, 8GB RAM. FHD 1080P @ 60FPS WEBCAM (E.G. LOGITECH C920).<br><b>🍏 APPLE MAC (MACOS 11+):</b> APPLE SILICON (M1/M2/M3) OR INTEL I5 (2018+) CHIP. 1080P BUILT-IN/EXTERNAL CAMERA.</span>"
+            },
+            fr: {
+                langLabel: "LANGUE", history: "HISTORIQUE", circuits: "CIRCUITS", circuitName: "CIRCUIT", ranking: "CLASSEMENT",
+                pilotDataTitle: "PILOTE & PISTE", pilotName: "PILOTE", carModel: "VOITURE",
+                raceMode: "MODE", modeLaps: "TOURS", modeTime: "TEMPS",
+                lapLimit: "LIMITE", timeLimit: "TEMPS", limitLabel: "LIMITE",
+                sectorsCount: "SECTEURS", safetyTime: "ANTI-REB.", engineerVoice: "VOIX DUALE", aiSens: "SENSIBILITÉ IA INDIVIDUELLE",
+                raceTime: "TEMPS COURSE", laps: "TOURS", start: "DÉMARRER", reset: "RÉINIT.",
+                videoTitle: "CAMÉRA ET SECTEURS", newRecord: "NOUVEAU RECORD !",
+                calibrating: "CALIBRAGE...", clearTrack: "DÉGAGEZ LA PISTE",
+                falseStart: "FAUX DÉPART !", camLoading: "CAPTEUR INACTIF",
+                telemetry: "TÉLÉMÉTRIE", pilotCar: "PILOTE / VOITURE", lastLap: "DERNIER TOUR", bestLap: "MEILLEUR TOUR", avgTime: "TEMPS MOYEN",
+                lastLapSectors: "TEMPS PAR SECTEUR", raceFinished: "COURSE TERMINÉE !", totalTime: "TEMPS TOTAL", avg: "MOYENNE", lapDetail: "DÉTAIL DES TOURS",
+                restartFull: "RECOMMENCER", exportExcel: "EXPORTER EXCEL (.CSV)", historyTitle: "HISTORIQUE DES COURSES", date: "DATE", noHistory: "AUCUNE COURSE ENREGISTRÉE.",
+                clearHistory: "RÉINITIALISER", clearHistoryQ: "TOUT EFFACER ?", cannotUndo: "IRRÉVERSIBLE.", cancel: "ANNULER", yesClear: "OUI, EFFACER",
+                pause: "PAUSE", resume: "REPRENDRE", yellowFlag: "DRAPEAU JAUNE",
+                offtrackComp: "COMP. SORTIE (SANS RAMASSEUR)", voiceCompensated: "Sortie compensée.", voiceSectorWord: "Secteur",
+                voiceCalibrated: "Caméras prêtes.", voiceFalseStart: "Faux départ !", voiceFinished: "Course terminée.", voiceLap: "Tour", voicePoint: "virgule", voiceFastest: "Meilleur tour !", voiceRemaining: "Reste", voiceLaps: "tours", voiceLastLap: "Dernier tour !", testWait: "ATTENDS", testGo: "PASSE !", testOk: "OK", voiceFaster: "Plus rapide", voiceSlower: "Plus lent", garage: "GARAGE", videos: "VIDÉOS", guide: "GUIDE"
+            },
+            de: {
+                langLabel: "SPRACHE", history: "VERLAUF", circuits: "STRECKEN", circuitName: "STRECKE", ranking: "RANGLISTE",
+                pilotDataTitle: "FAHRER & STRECKE", pilotName: "FAHRER", carModel: "AUTO",
+                raceMode: "MODUS", modeLaps: "RUNDEN", modeTime: "ZEIT",
+                lapLimit: "LIMIT", timeLimit: "ZEIT", limitLabel: "LIMIT",
+                sectorsCount: "SEKTOREN", safetyTime: "ENTPRELL.", engineerVoice: "DUAL STIMME", aiSens: "KI-EMPFINDLICHKEIT",
+                raceTime: "RENNZEIT", laps: "RUNDEN", start: "START", reset: "RESET",
+                videoTitle: "KAMERA & SEKTOREN", newRecord: "NEUER REKORD!",
+                calibrating: "KALIBRIEREN...", clearTrack: "BAHN FREIMACHEN",
+                falseStart: "FEHLSTART!", camLoading: "SENSOR INAKTIV",
+                telemetry: "TELEMETRIE", pilotCar: "FAHRER / AUTO", lastLap: "LETZTE RUNDE", bestLap: "BESTE RUNDE", avgTime: "DURCHSCHNITT",
+                lastLapSectors: "SEKTORZEITEN", raceFinished: "RENNEN BEENDET!", totalTime: "GESAMTZEIT", avg: "SCHNITT", lapDetail: "RUNDENDETAILS",
+                restartFull: "NEU STARTEN", exportExcel: "EXCEL EXPORT (.CSV)", historyTitle: "RENNVERLAUF", date: "DATUM", noHistory: "KEINE RENNEN GESPEICHERT.",
+                clearHistory: "WERKSRESET", clearHistoryQ: "ALLES LÖSCHEN?", cannotUndo: "UNWIDERRUFLICH.", cancel: "ABBRECHEN", yesClear: "JA, LÖSCHEN",
+                pause: "PAUSE", resume: "WEITER", yellowFlag: "GELBE FLAGGE",
+                offtrackComp: "ABFLUG-KOMP. (OHNE EINSETZER)", voiceCompensated: "Abflug kompensiert.", voiceSectorWord: "Sektor",
+                voiceCalibrated: "Kameras bereit.", voiceFalseStart: "Fehlstart!", voiceFinished: "Rennen beendet.", voiceLap: "Runde", voicePoint: "Komma", voiceFastest: "Schnellste Runde!", voiceRemaining: "Noch", voiceLaps: "Runden", voiceLastLap: "Letzte Runde!", testWait: "WARTEN", testGo: "LOS!", testOk: "OK", voiceFaster: "Schneller", voiceSlower: "Langsamer", garage: "GARAGE", videos: "VIDEOS", guide: "ANLEITUNG"
+            },
+            it: {
+                langLabel: "LINGUA", history: "STORICO", circuits: "CIRCUITI", circuitName: "CIRCUITO", ranking: "CLASSIFICA",
+                pilotDataTitle: "PILOTA E PISTA", pilotName: "PILOTA", carModel: "AUTO",
+                raceMode: "MODALITÀ", modeLaps: "GIRI", modeTime: "TEMPO",
+                lapLimit: "LIMITE", timeLimit: "TEMPO", limitLabel: "LIMITE",
+                sectorsCount: "SETTORI", safetyTime: "ANTI-RIMB.", engineerVoice: "DOPPIA VOCE", aiSens: "SENSIBILITÀ IA INDIVIDUALE",
+                raceTime: "TEMPO GARA", laps: "GIRI", start: "AVVIA", reset: "RESET",
+                videoTitle: "TELECAMERA E SETTORI", newRecord: "NUOVO RECORD!",
+                calibrating: "CALIBRAZIONE...", clearTrack: "LIBERA LA PISTA",
+                falseStart: "FALSA PARTENZA!", camLoading: "SENSORE INATTIVO",
+                telemetry: "TELEMETRIA", pilotCar: "PILOTA / AUTO", lastLap: "ULTIMO GIRO", bestLap: "MIGLIOR GIRO", avgTime: "TEMPO MEDIO",
+                lastLapSectors: "TEMPI SETTORE", raceFinished: "GARA TERMINATA!", totalTime: "TEMPO TOTALE", avg: "MEDIA", lapDetail: "DETTAGLIO GIRI",
+                restartFull: "RICOMINCIA", exportExcel: "ESPORTA EXCEL (.CSV)", historyTitle: "STORICO GARE", date: "DATA", noHistory: "NESSUNA GARA REGISTRATA.",
+                clearHistory: "RIPRISTINA", clearHistoryQ: "CANCELLARE TUTTO?", cannotUndo: "IRREVERSIBILE.", cancel: "ANNULLA", yesClear: "SÌ, CANCELLA",
+                pause: "PAUSA", resume: "RIPRENDI", yellowFlag: "BANDIERA GIALLA",
+                offtrackComp: "COMP. USCITA (SENZA COMMISSARI)", voiceCompensated: "Uscita compensata.", voiceSectorWord: "Settore",
+                voiceCalibrated: "Telecamere pronte.", voiceFalseStart: "Falsa partenza!", voiceFinished: "Gara terminata.", voiceLap: "Giro", voicePoint: "virgola", voiceFastest: "Giro veloce!", voiceRemaining: "Mancano", voiceLaps: "giri", voiceLastLap: "Ultimo giro!", testWait: "ATTENDI", testGo: "VAI!", testOk: "OK", voiceFaster: "Migliora", voiceSlower: "Peggiora", garage: "GARAGE", videos: "VIDEO", guide: "GUIDA"
+            },
+            pt: {
+                langLabel: "IDIOMA", history: "HISTÓRICO", circuits: "CIRCUITOS", circuitName: "CIRCUITO", ranking: "RANKING",
+                pilotDataTitle: "PILOTO E PISTA", pilotName: "PILOTO", carModel: "CARRO",
+                raceMode: "MODO", modeLaps: "VOLTAS", modeTime: "TEMPO",
+                lapLimit: "LIMITE", timeLimit: "TEMPO", limitLabel: "LIMITE",
+                sectorsCount: "SETORES", safetyTime: "ANTI-REB.", engineerVoice: "VOZ DUAL", aiSens: "SENSIBILIDADE IA INDIVIDUAL",
+                raceTime: "TEMPO CORRIDA", laps: "VOLTAS", start: "INICIAR", reset: "REINICIAR",
+                videoTitle: "CÂMERA E SETORES", newRecord: "NOVO RECORDE!",
+                calibrating: "CALIBRANDO...", clearTrack: "LIMPE A PISTA",
+                falseStart: "QUEIMA DE LARGADA!", camLoading: "SENSOR INATIVO",
+                telemetry: "TELEMETRIA", pilotCar: "PILOTO / CARRO", lastLap: "ÚLTIMA VOLTA", bestLap: "MELHOR VOLTA", avgTime: "TEMPO MÉDIO",
+                lastLapSectors: "TEMPOS DE SETOR", raceFinished: "CORRIDA TERMINADA!", totalTime: "TEMPO TOTAL", avg: "MÉDIA", lapDetail: "DETALHE VOLTAS",
+                restartFull: "RECOMEÇAR", exportExcel: "EXPORTAR EXCEL (.CSV)", historyTitle: "HISTÓRICO DE CORRIDAS", date: "DATA", noHistory: "SEM CORRIDAS REGISTADAS.",
+                clearHistory: "RESTAURAR FÁBRICA", clearHistoryQ: "APAGAR TUDO?", cannotUndo: "IRREVERSÍVEL.", cancel: "CANCELAR", yesClear: "SIM, APAGAR",
+                pause: "PAUSA", resume: "RETOMAR", yellowFlag: "BANDEIRA AMARELA",
+                offtrackComp: "COMP. SAÍDA (SEM COMISSÁRIOS)", voiceCompensated: "Saída compensada.", voiceSectorWord: "Setor",
+                voiceCalibrated: "Câmeras prontas.", voiceFalseStart: "Queima de largada!", voiceFinished: "Corrida terminada.", voiceLap: "Volta", voicePoint: "ponto", voiceFastest: "Volta mais rápida!", voiceRemaining: "Faltam", voiceLaps: "voltas", voiceLastLap: "Última volta!", testWait: "ESPERE", testGo: "VAI!", testOk: "OK", voiceFaster: "Melhora", voiceSlower: "Piora", garage: "GARAGEM", videos: "VÍDEOS", guide: "GUIA"
+            },
+            ca: {
+                langLabel: "IDIOMA", history: "HISTORIAL", circuits: "CIRCUITS", circuitName: "CIRCUIT", ranking: "RÀNQUING",
+                pilotDataTitle: "DADES PILOT I PISTA", pilotName: "PILOT", carModel: "COTXE",
+                raceMode: "MODE", modeLaps: "VOLTES", modeTime: "TEMPS",
+                lapLimit: "LÍMIT", timeLimit: "TEMPS", limitLabel: "LÍMIT",
+                sectorsCount: "SECTORS", safetyTime: "ANTI-REB.", engineerVoice: "VEU DUAL", aiSens: "SENSIBILITAT IA INDIVIDUAL",
+                raceTime: "TEMPS CURSA", laps: "VOLTES", start: "INICIAR", reset: "REINICIAR",
+                videoTitle: "CÀMERA I SECTORS", newRecord: "NOU RÈCORD!",
+                calibrating: "CALIBRANT...", clearTrack: "BUIDA LA PISTA",
+                falseStart: "SORTIDA NUL·LA!", camLoading: "SENSOR INACTIU",
+                telemetry: "TELEMETRIA", pilotCar: "PILOT / COTXE", lastLap: "ÚLTIMA VOLTA", bestLap: "MILLOR VOLTA", avgTime: "TEMPS MITJÀ",
+                lastLapSectors: "TEMPS DE SECTOR", raceFinished: "CURSA FINALITZADA!", totalTime: "TEMPS TOTAL", avg: "MITJANA", lapDetail: "DETALL DE VOLTES",
+                restartFull: "TORNAR A COMENÇAR", exportExcel: "EXPORTAR EXCEL (.CSV)", historyTitle: "HISTORIAL DE CURSES", date: "DATA", noHistory: "ENCARA NO HI HA CURSES.",
+                clearHistory: "RESTAURAR FÀBRICA", clearHistoryQ: "ESBORRAR TOT?", cannotUndo: "IRREVERSIBLE.", cancel: "CANCEL·LAR", yesClear: "SÍ, ESBORRAR",
+                pause: "PAUSA", resume: "REPRENDRE", yellowFlag: "BANDERA GROGA",
+                offtrackComp: "COMP. SORTIDA (SENSE COPIS)", voiceCompensated: "Sortida compensada.", voiceSectorWord: "Sector",
+                voiceCalibrated: "Càmeres llestes.", voiceFalseStart: "Sortida nul·la!", voiceFinished: "Cursa acabada.", voiceLap: "Volta", voicePoint: "punt", voiceFastest: "Volta ràpida!", voiceRemaining: "Queden", voiceLaps: "voltes", voiceLastLap: "Última volta!", testWait: "ESPERA", testGo: "PASSA!", testOk: "OK", voiceFaster: "Millora", voiceSlower: "Empitjora", garage: "GARATGE", videos: "VÍDEOS", guide: "GUIA"
             }
         };
-        translations.fr = translations.en; 
         let currentLang = 'es';
+
+        function applyLanguage(lang) {
+            if (!translations[lang]) lang = 'es';
+            currentLang = lang;
+            try { localStorage.setItem('krono_lang_v4', lang); } catch(e) {}
+            const sel = document.getElementById('lang-select');
+            if (sel) sel.value = lang;
+            const dict = translations[lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) {
+                    if (key === 'reqText') el.innerHTML = dict[key];
+                    else el.textContent = dict[key];
+                }
+            });
+            clearSpeechQueue();
+            loadAvailableVoices();
+        }
 
         let garageCars = []; let currentGarageCarId = null;
         let garageChartEvol = null; let garageChartCons = null; let garageChartSect = null;
@@ -1621,7 +1763,7 @@
                 
                 if (isCountdown && crossed && !raceAborted && i === 0) {
                     raceAborted = true; isCountdown = false; polySynth.triggerAttackRelease(["C2", "F#2"], "1");
-                    document.getElementById('false-start-alert').classList.add('show'); speak(translations[currentLang].voiceFalseStart);
+                    document.getElementById('false-start-alert').classList.add('show'); speak(translations[currentLang].voiceFalseStart, 'meta', true);
                     document.getElementById('reset-race-btn').disabled = false;
                     setTimeout(() => document.getElementById('false-start-alert').classList.remove('show'), 2000);
                 }
@@ -1651,11 +1793,38 @@
         }
 
         function recordLap(lapTime, sectorsArray) {
+            // Compensación automática por salida de pista (Modo Sin Copis)
+            const offtrackMarginMs = parseInt(document.getElementById('offtrack-comp-select')?.value || '0');
+            const rawLapTime = lapTime;
+            let wasCompensated = false;
+            let compensatedDiffMs = 0;
+            const adjustedSectors = Array.isArray(sectorsArray) ? [...sectorsArray] : [];
+
+            if (offtrackMarginMs > 0 && bestLapTime !== Infinity) {
+                const maxAllowedLap = bestLapTime + offtrackMarginMs;
+                if (lapTime > maxAllowedLap) {
+                    compensatedDiffMs = lapTime - maxAllowedLap;
+                    lapTime = maxAllowedLap;
+                    wasCompensated = true;
+                    // Descontar el tiempo muerto de ir a colocar el coche del tiempo total de carrera
+                    raceStartTime += compensatedDiffMs;
+                    // Ajustar el sector más largo para que la suma de sectores coincida con la vuelta compensada
+                    if (adjustedSectors.length > 0) {
+                        let maxIdx = 0;
+                        for (let s = 1; s < adjustedSectors.length; s++) {
+                            if (adjustedSectors[s] > adjustedSectors[maxIdx]) maxIdx = s;
+                        }
+                        adjustedSectors[maxIdx] = Math.max(500, adjustedSectors[maxIdx] - compensatedDiffMs);
+                    }
+                    lastCompletedSectors = [...adjustedSectors];
+                }
+            }
+
             lastCompletedLapTime = lapTime; const isBest = (lapTime < bestLapTime); 
-            if (isBest) { bestLapTime = lapTime; bestLapSectors = [...sectorsArray]; }
+            if (isBest) { bestLapTime = lapTime; bestLapSectors = [...adjustedSectors]; }
             
             totalLapTime += lapTime; currentAverageTime = totalLapTime / (lapHistory.length + 1);
-            const lapData = { lap: currentLap + 1, time: lapTime, sectors: sectorsArray };
+            const lapData = { lap: currentLap + 1, time: lapTime, rawTime: rawLapTime, compensated: wasCompensated, compensatedDiff: compensatedDiffMs, sectors: adjustedSectors };
             lapHistory.push(lapData); currentLap++;
 
             // Guardado en tiempo real en Garaje y Circuito en cada vuelta completada
@@ -1667,7 +1836,7 @@
             const car = garageCars.find(c => String(c.id) === selectedCarId);
             if (car) {
                 normalizeCar(car);
-                car.history.push({ lapTime: lapTime, sectors: [...sectorsArray], circuitId: selectedCircId, timestamp: Date.now() });
+                car.history.push({ lapTime: lapTime, sectors: [...adjustedSectors], circuitId: selectedCircId, timestamp: Date.now() });
                 car.totalLaps = (car.totalLaps || 0) + 1;
                 if (lapTime < car.bestLap) car.bestLap = lapTime;
                 if (car.history.length > 200) car.history = car.history.slice(-200);
@@ -1687,11 +1856,23 @@
             }
             
             let extraMsg = ""; let remaining = totalLaps !== Infinity ? totalLaps - currentLap : Infinity;
-            if (remaining === 1) { extraMsg = translations[currentLang].voiceLastLap; if(Tone.context.state === 'running') polySynth.triggerAttackRelease(["G5", "C6"], "0.2"); }
+            if (wasCompensated) { extraMsg = translations[currentLang].voiceCompensated; }
+            if (remaining === 1) { extraMsg = (extraMsg ? extraMsg + " " : "") + translations[currentLang].voiceLastLap; if(Tone.context.state === 'running') polySynth.triggerAttackRelease(["G5", "C6"], "0.2"); }
             if(Tone.context.state === 'running') synth.triggerAttackRelease(600, 0.1);
             announceLap(currentLap, lapTime, isBest, extraMsg);
             
-            if(isBest && currentLap > 1) { const notif = document.getElementById('record-notification'); notif.classList.add('show'); setTimeout(()=>notif.classList.remove('show'), 2000); }
+            const notif = document.getElementById('record-notification');
+            if (wasCompensated) {
+                notif.textContent = `⚡ SALIDA COMP. (-${(compensatedDiffMs/1000).toFixed(2)}S)`;
+                notif.style.color = '#FF9F0A';
+                notif.style.borderColor = 'rgba(255, 159, 10, 0.6)';
+                notif.classList.add('show');
+                setTimeout(() => { notif.classList.remove('show'); notif.textContent = translations[currentLang].newRecord; notif.style.color = ''; notif.style.borderColor = ''; }, 2400);
+            } else if(isBest && currentLap > 1) {
+                notif.textContent = translations[currentLang].newRecord;
+                notif.style.color = ''; notif.style.borderColor = '';
+                notif.classList.add('show'); setTimeout(()=>notif.classList.remove('show'), 2000);
+            }
             
             document.getElementById('lap-time').textContent = formatTime(lapTime, false);
             updateLapDisplay(); updateTelemetryDisplay();
@@ -1746,7 +1927,8 @@
             if(roiIndex === 1 || !display.innerHTML.trim()) display.innerHTML = ''; 
             display.innerHTML += badgeHtml;
             
-            if (speechMsg && document.getElementById('voice-toggle').checked) speak(`${tagLabel}. ${speechMsg}`);
+            const secSpokenName = tagClass === 'meta' ? 'META' : `${translations[currentLang].voiceSectorWord || 'Sector'} ${roiIndex}`;
+            if (speechMsg && document.getElementById('voice-toggle').checked) speak(`${secSpokenName}. ${speechMsg}`, 'sector', false);
         }
 
         function updateTelemetryDisplay() {
@@ -1858,9 +2040,10 @@
             
             if (finished) {
                 saveHistory(); saveToLeaderboard(); 
-                speak(`${translations[currentLang].voiceFinished}`); populateModal();
+                speak(`${translations[currentLang].voiceFinished}`, 'meta', false); populateModal();
                 document.getElementById('resultsModal').classList.remove('hidden'); setTimeout(()=>document.getElementById('resultsModal').classList.add('open'),10);
             } else {
+                clearSpeechQueue();
                 if (lapHistory.length > 0 && bestLapTime !== Infinity) {
                     saveHistory();
                     saveToLeaderboard();
@@ -1910,20 +2093,107 @@
             return full ? `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(mil).padStart(3,'0')}` : `${String(sec).padStart(2,'0')}.${String(mil).padStart(3,'0')}`;
         }
         
-        function speak(text) {
-            if(document.getElementById('voice-toggle').checked) {
-                window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text);
-                let langCode = currentLang === 'en' ? 'en-US' : 'es-ES'; u.lang = langCode; 
-                const voices = window.speechSynthesis.getVoices(); let voice = voices.find(v => v.lang === langCode) || voices.find(v => v.lang.startsWith(langCode.substring(0, 2)));
-                if (voice) u.voice = voice; window.speechSynthesis.speak(u);
+        // Sistema de Doble Voz (Sector + Meta) con Cola Secuencial sin Solapamiento
+        let speechQueue = [];
+        let isSpeaking = false;
+        let speechWatchdog = null;
+        let cachedVoices = [];
+
+        function loadAvailableVoices() {
+            if (!window.speechSynthesis) return;
+            cachedVoices = window.speechSynthesis.getVoices() || [];
+        }
+
+        function getDualVoices(langCode) {
+            if (cachedVoices.length === 0) loadAvailableVoices();
+            const prefix = langCode.substring(0, 2).toLowerCase();
+            let matching = cachedVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+            // Si el dispositivo no tiene voces nativas en Catalán, usamos voces de Español como respaldo natural
+            if (matching.length === 0 && prefix === 'ca') {
+                matching = cachedVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('es'));
             }
+            const exact = matching.filter(v => v.lang.toLowerCase() === langCode.toLowerCase());
+            const pool = exact.length >= 2 ? exact : (matching.length > 0 ? matching : cachedVoices);
+
+            // Voz 1 (Meta / Ingeniero Principal) y Voz 2 (Sectores / Spotter) para el idioma activo
+            const metaVoice = pool[0] || null;
+            let sectorVoice = pool.find(v => metaVoice && v.name !== metaVoice.name) || metaVoice;
+
+            return { metaVoice, sectorVoice, hasDistinctVoices: !!(metaVoice && sectorVoice && metaVoice.name !== sectorVoice.name) };
+        }
+
+        function clearSpeechQueue() {
+            speechQueue = [];
+            isSpeaking = false;
+            if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+        }
+
+        function processSpeechQueue() {
+            if (isSpeaking || speechQueue.length === 0 || !window.speechSynthesis) return;
+            if (!document.getElementById('voice-toggle').checked) { clearSpeechQueue(); return; }
+
+            const item = speechQueue.shift();
+            isSpeaking = true;
+
+            const u = new SpeechSynthesisUtterance(item.text);
+            const langCode = VOICE_LANG_MAP[currentLang] || 'es-ES';
+            u.lang = langCode;
+
+            const { metaVoice, sectorVoice, hasDistinctVoices } = getDualVoices(langCode);
+
+            if (item.role === 'sector') {
+                // Voz dedicada a SECTORES: tono más agudo/ágil para distinguirla al instante
+                if (sectorVoice) u.voice = sectorVoice;
+                u.pitch = hasDistinctVoices ? 1.12 : 1.28;
+                u.rate = 1.18;
+            } else {
+                // Voz dedicada a META / VUELTA: tono más grave/firme de ingeniero de pista
+                if (metaVoice) u.voice = metaVoice;
+                u.pitch = hasDistinctVoices ? 0.96 : 0.86;
+                u.rate = 1.08;
+            }
+
+            const finishTurn = () => {
+                if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+                isSpeaking = false;
+                // Pequeña pausa de 70ms entre ambas voces para máxima claridad sin solapamiento
+                setTimeout(processSpeechQueue, 70);
+            };
+
+            u.onend = finishTurn;
+            u.onerror = finishTurn;
+
+            // Protección anti-bloqueo por si el motor de voz del navegador no dispara onend
+            speechWatchdog = setTimeout(() => {
+                if (isSpeaking) {
+                    window.speechSynthesis.cancel();
+                    finishTurn();
+                }
+            }, 6000);
+
+            window.speechSynthesis.speak(u);
+        }
+
+        function speak(text, role = 'meta', interrupt = false) {
+            if (!document.getElementById('voice-toggle').checked || !text || !window.speechSynthesis) return;
+            if (interrupt) {
+                clearSpeechQueue();
+            } else if (speechQueue.length >= 2) {
+                // Si se acumulan avisos en vueltas muy rápidas, descartamos el aviso de sector más antiguo para no acumular retraso
+                const oldSecIdx = speechQueue.findIndex(q => q.role === 'sector');
+                if (oldSecIdx !== -1) speechQueue.splice(oldSecIdx, 1);
+                else speechQueue.shift();
+            }
+            speechQueue.push({ text, role });
+            processSpeechQueue();
         }
         
         function announceLap(n, t, best, xtra) {
             if(!document.getElementById('voice-toggle').checked || n<=0) return;
             const sec = Math.floor(t/1000); const dec = (t%1000).toString().padStart(3,'0');
             let txt = `${sec} ${translations[currentLang].voicePoint} ${dec}`;
-            if(best && n>1) txt = translations[currentLang].voiceFastest + " " + txt; if(xtra) txt += ". " + xtra; speak(txt);
+            if(best && n>1) txt = translations[currentLang].voiceFastest + " " + txt; if(xtra) txt += ". " + xtra; speak(txt, 'meta', false);
         }
 
         function populateModal() {
@@ -1949,7 +2219,8 @@
                 if(activeRoisCount > 1 && l.sectors) { 
                     for(let i=0; i<activeRoisCount; i++) tdHtml += `<td class="py-2 px-3 text-cyan-400/70 font-orbitron">${l.sectors[i] ? (l.sectors[i]/1000).toFixed(3) : '-'}</td>`; 
                 }
-                tdHtml += `<td class="py-2 px-3 font-bold font-orbitron text-right">${(l.time/1000).toFixed(3)}</td>`; row.innerHTML = tdHtml; tbody.appendChild(row);
+                const compBadge = l.compensated ? ` <span class="ml-1.5 px-1.5 py-0.5 rounded bg-[#FF9F0A]/20 border border-[#FF9F0A]/50 text-[#FF9F0A] text-[9px] font-bold" title="REAL: ${(l.rawTime/1000).toFixed(3)}S | DESCONTADO: -${(l.compensatedDiff/1000).toFixed(3)}S">COMP</span>` : '';
+                tdHtml += `<td class="py-2 px-3 font-bold font-orbitron text-right">${(l.time/1000).toFixed(3)}${compBadge}</td>`; row.innerHTML = tdHtml; tbody.appendChild(row);
             });
         }
         
@@ -1962,13 +2233,15 @@
                 for(let i=1; i<activeRoisCount; i++) csv += `S${i};`;
                 csv += `META;`;
             }
-            csv += `TOTAL\n`;
+            csv += `TOTAL;COMPENSADA;TIEMPO REAL\n`;
             lapHistory.forEach(l => {
                 csv += `${l.lap};`;
                 if(activeRoisCount > 1 && l.sectors) { 
                     for(let i=0; i<activeRoisCount; i++) csv += `${l.sectors[i] ? (l.sectors[i]/1000).toFixed(3).replace('.',',') : ''};`; 
                 }
-                csv += `${(l.time/1000).toFixed(3).replace('.',',')}\n`;
+                const compTxt = l.compensated ? `SI (-${(l.compensatedDiff/1000).toFixed(3).replace('.',',')}S)` : 'NO';
+                const rawTxt = l.rawTime ? (l.rawTime/1000).toFixed(3).replace('.',',') : (l.time/1000).toFixed(3).replace('.',',');
+                csv += `${(l.time/1000).toFixed(3).replace('.',',')};${compTxt};${rawTxt}\n`;
             });
             const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'}); const url = URL.createObjectURL(blob);
             const link = document.createElement("a"); link.href = url; link.download = `sector_time_${Date.now()}.csv`;
@@ -2100,7 +2373,7 @@
                         if (valInd) valInd.innerHTML = `Val: ${avgBri.toFixed(0)} | Sens: ${roisState[i].sensitivity}`;
                     }
                     renderSensitivitiesUI();
-                    isCalibrating = false; calibOverlay.classList.remove('active'); document.getElementById('calibrate-btn').disabled = false; speak(translations[currentLang].voiceCalibrated);
+                    isCalibrating = false; calibOverlay.classList.remove('active'); document.getElementById('calibrate-btn').disabled = false; speak(translations[currentLang].voiceCalibrated, 'meta', true);
                 }
             }
             sample();
@@ -2257,34 +2530,12 @@
             if (!isRaceActive) updateTelemetryDisplay();
         });
 
-        document.getElementById('lang-select').addEventListener('change', (e) => {
-            currentLang = e.target.value; 
-            document.querySelectorAll('[data-i18n]').forEach(el => { 
-                const key = el.getAttribute('data-i18n'); 
-                if (translations[currentLang][key]) {
-                    el.innerHTML = translations[currentLang][key]; 
-                }
-            });
+        document.getElementById('voice-toggle').addEventListener('change', (e) => {
+            if (!e.target.checked) clearSpeechQueue();
         });
 
-        document.getElementById('history-btn').addEventListener('click', () => { loadHistory(); document.getElementById('historyModal').classList.remove('hidden'); setTimeout(()=>document.getElementById('historyModal').classList.add('open'),10); });
-        document.getElementById('close-history-btn').addEventListener('click', () => { document.getElementById('historyModal').classList.remove('open'); setTimeout(()=>document.getElementById('historyModal').classList.add('hidden'),300); });
-        
-        document.getElementById('open-confirm-btn').addEventListener('click', () => { document.getElementById('confirmModal').classList.remove('hidden'); setTimeout(()=>document.getElementById('confirmModal').classList.add('open'),10); });
-        document.getElementById('cancel-clear-btn').addEventListener('click', () => { document.getElementById('confirmModal').classList.remove('open'); setTimeout(()=>document.getElementById('confirmModal').classList.add('hidden'),300); });
-        
-        document.getElementById('confirm-clear-btn').addEventListener('click', async () => { 
-            localStorage.removeItem('krono_history_v4');
-            if(window.userId && window.fs && window.db) {
-                try {
-                    const hSnap = await window.fs.getDocs(window.getUserColRef('history'));
-                    for(const d of hSnap.docs) { await window.fs.deleteDoc(d.ref); }
-                } catch(e) {}
-            }
-            circuits.forEach(c => { c.bestLap=Infinity; c.totalLaps=0; c.bestPilot=""; c.bestCar=""; }); saveCircuits();
-            garageCars.forEach(c => { c.bestLap=Infinity; c.totalLaps=0; c.history=[]; }); saveGarage();
-            loadHistory(); updateCircuitSelects(); updateCarSelects();
-            document.getElementById('confirmModal').classList.remove('open'); setTimeout(()=>document.getElementById('confirmModal').classList.add('hidden'),300); 
+        document.getElementById('lang-select').addEventListener('change', (e) => {
+            applyLanguage(e.target.value);
         });
 
         function getLatestCarImage(carName) {
@@ -2869,7 +3120,12 @@
 
         window.onload = () => {
             if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('landscape').catch(() => {}); }
-            if (window.speechSynthesis) window.speechSynthesis.getVoices();
+            if (window.speechSynthesis) {
+                loadAvailableVoices();
+                window.speechSynthesis.onvoiceschanged = loadAvailableVoices;
+            }
+            const savedLang = localStorage.getItem('krono_lang_v4') || 'es';
+            applyLanguage(savedLang);
             renderSensitivitiesUI(); updateLapDisplay(); stopRace(false);
             setTimeout(() => { if (window.initFirebase) { window.initFirebase(); } else if (window.initLocalMode) { window.initLocalMode(); } setTimeout(() => { if (circuits.length === 0 && window.initLocalMode) window.initLocalMode(); }, 3000); }, 500);
         };
