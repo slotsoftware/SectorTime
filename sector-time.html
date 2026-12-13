@@ -540,6 +540,16 @@
                 <div id="video-container">
                     <img id="static-bg-img" src="background.jpg" onerror="this.src='https://placehold.co/800x600/1e293b/38bdf8?text=PISTA+CARRERAS'" class="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none" />
                     <video id="webcam-feed" class="hidden" autoplay playsinline></video>
+
+                    <!-- HUD FOTO DEL COCHE SELECCIONADO EN PANTALLA DE CÁMARA -->
+                    <div id="selected-car-hud" class="hidden absolute top-3 right-3 z-[25] bg-[#1c1c1e]/85 backdrop-blur-md border border-white/15 rounded-2xl p-2 shadow-[0_8px_24px_rgba(0,0,0,0.6)] flex items-center gap-2.5 max-w-[230px] pointer-events-none transition-all duration-300">
+                        <img id="selected-car-hud-img" src="" class="w-16 h-11 object-cover rounded-xl border border-[#64D2FF]/50 bg-black shrink-0" />
+                        <div class="min-w-0 pr-1">
+                            <span class="text-[8px] font-bold text-[#64D2FF] tracking-wider block leading-none mb-1">VEHÍCULO ACTIVO</span>
+                            <p id="selected-car-hud-name" class="text-[11px] font-bold text-white truncate leading-tight">COCHE</p>
+                            <p id="selected-car-hud-meta" class="text-[9px] font-medium text-[#86868b] truncate leading-tight mt-0.5">--</p>
+                        </div>
+                    </div>
                     
                     <div id="requirements-banner" class="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-slate-900/85 backdrop-blur-md border border-cyan-800/80 px-6 py-2.5 rounded-xl shadow-[0_0_20px_rgba(8,145,178,0.2)] z-[30] pointer-events-none flex flex-col items-center text-center w-[95%] max-w-2xl transition-opacity duration-300">
                         <div data-i18n="reqText" class="leading-relaxed text-[9px]">
@@ -2013,6 +2023,45 @@
                     `;
                 });
             }
+            updateSelectedCarCameraPreview();
+        }
+
+        function updateSelectedCarCameraPreview() {
+            const carSelect = document.getElementById('car-model-select');
+            const selectedId = String(carSelect?.value || currentGarageCarId || '');
+            const car = garageCars.find(c => String(c.id) === selectedId);
+            const hud = document.getElementById('selected-car-hud');
+            const hudImg = document.getElementById('selected-car-hud-img');
+            const hudName = document.getElementById('selected-car-hud-name');
+            const hudMeta = document.getElementById('selected-car-hud-meta');
+            const staticBg = document.getElementById('static-bg-img');
+            const reqBanner = document.getElementById('requirements-banner');
+
+            if (!hud || !hudImg) return;
+
+            if (car && car.image) {
+                hudImg.src = car.image;
+                if (hudName) hudName.textContent = car.name || 'COCHE';
+                if (hudMeta) {
+                    const metaParts = [car.brand, car.cat].filter(Boolean);
+                    hudMeta.textContent = metaParts.length > 0 ? metaParts.join(' • ') : (car.bestLap !== Infinity ? `RÉCORD: ${formatTime(car.bestLap, false)}` : 'LISTO EN PISTA');
+                }
+                hud.classList.remove('hidden');
+
+                // Si la cámara no está encendida y no hay una foto de circuito cargada manualmente, mostramos el coche en pantalla
+                if (!isProcessing && staticBg && !staticBg.dataset.customTrackBg) {
+                    staticBg.src = car.image;
+                    staticBg.classList.remove('hidden');
+                    if (reqBanner) reqBanner.classList.add('hidden');
+                }
+            } else {
+                hud.classList.add('hidden');
+                hudImg.src = '';
+                if (!isProcessing && staticBg && !staticBg.dataset.customTrackBg) {
+                    staticBg.src = 'background.jpg';
+                    if (reqBanner) reqBanner.classList.remove('hidden');
+                }
+            }
         }
 
         function updateLapDisplay() { 
@@ -2469,6 +2518,7 @@
             const file = e.target.files[0]; if(!file) return; const reader = new FileReader();
             reader.onload = (ev) => {
                 const imgEl = document.getElementById('static-bg-img'); imgEl.src = ev.target.result;
+                imgEl.dataset.customTrackBg = 'true';
                 imgEl.classList.remove('hidden'); videoElement.classList.add('hidden');
                 document.getElementById('requirements-banner').classList.add('hidden');
                 activeRoisCount = parseInt(document.getElementById('sectors-select').value) + 1;
@@ -2504,7 +2554,7 @@
             cameraStream=null; isProcessing=false; videoElement.srcObject=null;
             for(let i=0; i<MAX_ROIS; i++) roisState[i].el.classList.remove('active');
             const imgEl = document.getElementById('static-bg-img');
-            if (imgEl.src && imgEl.src.startsWith('data:image')) {
+            if (imgEl.dataset.customTrackBg === 'true') {
                 document.getElementById('requirements-banner').classList.add('hidden');
             } else {
                 document.getElementById('requirements-banner').classList.remove('hidden');
@@ -2513,6 +2563,7 @@
                 imgEl.classList.remove('hidden'); videoElement.classList.add('hidden'); document.getElementById('video-status').textContent = "IMAGEN CARGADA"; document.getElementById('video-status').className = "text-center text-[9px] mt-1.5 text-blue-400 font-bold tracking-widest uppercase";
             } else { document.getElementById('video-status').textContent = "Sensor Inactivo"; document.getElementById('video-status').className = "text-center text-[9px] mt-1.5 text-cyan-700/70 font-bold tracking-widest uppercase"; }
             document.getElementById('camera-on-btn').disabled=false; document.getElementById('camera-off-btn').disabled=true; document.getElementById('calibrate-btn').disabled=true;
+            updateSelectedCarCameraPreview();
         });
 
         document.getElementById('calibrate-btn').addEventListener('click', runCalibration); document.getElementById('pause-btn').addEventListener('click', togglePause);
