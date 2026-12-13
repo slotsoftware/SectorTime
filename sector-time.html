@@ -541,13 +541,13 @@
                     <img id="static-bg-img" src="background.jpg" onerror="this.src='https://placehold.co/800x600/1e293b/38bdf8?text=PISTA+CARRERAS'" class="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none" />
                     <video id="webcam-feed" class="hidden" autoplay playsinline></video>
 
-                    <!-- HUD FOTO DEL COCHE SELECCIONADO EN PANTALLA DE CÁMARA -->
-                    <div id="selected-car-hud" class="hidden absolute top-3 right-3 z-[25] bg-[#1c1c1e]/85 backdrop-blur-md border border-white/15 rounded-2xl p-2 shadow-[0_8px_24px_rgba(0,0,0,0.6)] flex items-center gap-2.5 max-w-[230px] pointer-events-none transition-all duration-300">
-                        <img id="selected-car-hud-img" src="" class="w-16 h-11 object-cover rounded-xl border border-[#64D2FF]/50 bg-black shrink-0" />
-                        <div class="min-w-0 pr-1">
-                            <span class="text-[8px] font-bold text-[#64D2FF] tracking-wider block leading-none mb-1">VEHÍCULO ACTIVO</span>
-                            <p id="selected-car-hud-name" class="text-[11px] font-bold text-white truncate leading-tight">COCHE</p>
-                            <p id="selected-car-hud-meta" class="text-[9px] font-medium text-[#86868b] truncate leading-tight mt-0.5">--</p>
+                    <!-- HUD FOTO DEL COCHE SELECCIONADO EN PANTALLA DE CÁMARA (SOLO CON CÁMARA ACTIVA) -->
+                    <div id="selected-car-hud" class="hidden absolute top-3 right-3 z-[25] bg-[#1c1c1e]/88 backdrop-blur-md border border-white/20 rounded-2xl p-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.65)] flex items-center gap-3 max-w-[300px] pointer-events-none transition-all duration-300">
+                        <img id="selected-car-hud-img" src="" class="w-28 h-20 object-cover rounded-xl border border-[#64D2FF]/60 bg-black shrink-0 shadow-md" />
+                        <div class="min-w-0 pr-1.5">
+                            <span class="text-[9px] font-bold text-[#64D2FF] tracking-wider block leading-none mb-1">VEHÍCULO ACTIVO</span>
+                            <p id="selected-car-hud-name" class="text-xs font-extrabold text-white truncate leading-tight">COCHE</p>
+                            <p id="selected-car-hud-meta" class="text-[10px] font-medium text-[#a1a1a6] truncate leading-tight mt-1">--</p>
                         </div>
                     </div>
                     
@@ -2037,7 +2037,7 @@
 
             if (!hud || !hudImg) return;
 
-            if (car && car.image) {
+            if (isProcessing && cameraStream && car && car.image) {
                 hudImg.src = car.image;
                 if (hudName) hudName.textContent = car.name || 'COCHE';
                 if (hudMeta) {
@@ -2533,6 +2533,7 @@
                 isProcessing=true; processVideo(); document.getElementById('calibrate-btn').disabled=false;
                 document.getElementById('camera-on-btn').disabled=true; document.getElementById('camera-off-btn').disabled=false;
                 document.getElementById('video-status').textContent = "Sensor Activo"; document.getElementById('video-status').className = "text-center text-[9px] mt-1.5 text-emerald-400 font-bold tracking-widest uppercase";
+                updateSelectedCarCameraPreview();
             } catch(e) {}
         });
 
