@@ -2034,8 +2034,6 @@
             const hudImg = document.getElementById('selected-car-hud-img');
             const hudName = document.getElementById('selected-car-hud-name');
             const hudMeta = document.getElementById('selected-car-hud-meta');
-            const staticBg = document.getElementById('static-bg-img');
-            const reqBanner = document.getElementById('requirements-banner');
 
             if (!hud || !hudImg) return;
 
@@ -2047,20 +2045,9 @@
                     hudMeta.textContent = metaParts.length > 0 ? metaParts.join(' • ') : (car.bestLap !== Infinity ? `RÉCORD: ${formatTime(car.bestLap, false)}` : 'LISTO EN PISTA');
                 }
                 hud.classList.remove('hidden');
-
-                // Si la cámara no está encendida y no hay una foto de circuito cargada manualmente, mostramos el coche en pantalla
-                if (!isProcessing && staticBg && !staticBg.dataset.customTrackBg) {
-                    staticBg.src = car.image;
-                    staticBg.classList.remove('hidden');
-                    if (reqBanner) reqBanner.classList.add('hidden');
-                }
             } else {
                 hud.classList.add('hidden');
                 hudImg.src = '';
-                if (!isProcessing && staticBg && !staticBg.dataset.customTrackBg) {
-                    staticBg.src = 'background.jpg';
-                    if (reqBanner) reqBanner.classList.remove('hidden');
-                }
             }
         }
 
